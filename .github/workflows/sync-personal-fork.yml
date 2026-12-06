@@ -1,0 +1,27 @@
+# Thin caller for ADR 0024.
+# Day-to-day work lands on `personal`. `upstream` is a fast-forward mirror of
+# igorsyrbu/openboard main (which now includes Linux GTK 4 support).
+#
+# Protected branches or rebases touching .github/workflows/ need a PAT:
+# set repo secret FORK_SYNC_PAT with contents + workflow + issues.
+
+name: Sync personal fork
+
+on:
+  schedule:
+    # 04:00 America/El_Salvador (UTC-6) -> 10:00 UTC
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync:
+    uses: robert-flo/fleet/.github/workflows/sync-personal-fork.yml@main
+    with:
+      upstream_repo: igorsyrbu/openboard
+      upstream_branch: main
+    secrets:
+      token: ${{ secrets.FORK_SYNC_PAT }}
