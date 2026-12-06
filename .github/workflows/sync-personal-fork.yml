@@ -1,0 +1,48 @@
+# Thin caller for ADR 0024.
+# Day-to-day work lands on `personal`. `upstream` is a fast-forward mirror of
+# igorsyrbu/openboard main, and `pr-linux` tracks TAnomaly/openboard linux
+# while the Linux GTK 4 PR is still open upstream.
+#
+# Protected branches or rebases touching .github/workflows/ need a PAT:
+# set repo secret FORK_SYNC_PAT with contents + workflow + issues.
+
+name: Sync personal fork
+
+on:
+  schedule:
+    # 04:00 America/El_Salvador (UTC-6) -> 10:00 UTC
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync:
+    uses: robert-flo/fleet/.github/workflows/sync-personal-fork.yml@main
+    with:
+      upstream_repo: igorsyrbu/openboard
+      upstream_branch: main
+    secrets:
+      token: ${{ secrets.FORK_SYNC_PAT }}
+
+  sync-pr-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+          token: ${{ secrets.FORK_SYNC_PAT || github.token }}
+
+      - name: Mirror TAnomaly/openboard linux into pr-linux
+        run: |
+          set -euo pipefail
+          git remote remove pr-linux-src 2>/dev/null || true
+          git remote add pr-linux-src https://github.com/TAnomaly/openboard.git
+          git fetch --no-tags pr-linux-src linux
+          git fetch origin
+          git checkout -B pr-linux pr-linux-src/linux
+          git push --force-with-lease origin pr-linux
